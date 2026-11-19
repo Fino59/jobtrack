@@ -157,3 +157,35 @@ test('displays an error message when searching applications fails', async () => 
 
     expect(searchButton).toBeEnabled();
 });
+
+test('check for duplicate search button', async () => {
+    const submitSearch = jest.fn(() => new Promise<SearchApplication[]>(() => { }))
+
+    render(<ApplicationSearch onSearch={submitSearch} />)
+
+    const user = userEvent.setup();
+
+    const searchInput = screen.getByLabelText('Search applications');
+    const searchButton = screen.getByRole('button', {
+        name: 'Search',
+    });
+
+    expect(searchInput).toBeInTheDocument();
+    expect(searchButton).toBeInTheDocument();
+
+    await user.type(searchInput, 'test duplicate');
+
+    await user.click(searchButton);
+
+    expect(submitSearch).toHaveBeenCalledTimes(1);
+
+    expect(
+        screen.getByText('Searching...')
+    ).toBeInTheDocument();
+
+    expect(searchButton).toBeDisabled();
+
+    await user.click(searchButton);
+
+    expect(submitSearch).toHaveBeenCalledTimes(1);
+})
