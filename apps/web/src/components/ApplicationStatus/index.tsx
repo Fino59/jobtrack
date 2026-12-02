@@ -32,6 +32,14 @@ const statusDetails: Record<
   },
 };
 
+export const applicationStatusOptions: Array<{
+  value: ApplicationStatus;
+  label: string;
+}> = Object.entries(statusDetails).map(([value, details]) => ({
+  value: value as ApplicationStatus,
+  label: details.label,
+}));
+
 export default function ApplicationStatus({ status }: ApplicationStatusProps) {
   const { label, colorClasses } = statusDetails[status];
 
