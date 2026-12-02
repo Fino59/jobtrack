@@ -17,4 +17,6 @@ export type CreateApplicationInput = {
   position: string;
 };
 
-export type UpdateApplicationInput = CreateApplicationInput;
+export type UpdateApplicationInput = CreateApplicationInput & {
+  status?: ApplicationStatus;
+};
