@@ -37,7 +37,7 @@ export default function ApplicationStatus({ status }: ApplicationStatusProps) {
 
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-sm font-medium ${colorClasses}`}
+      className={`inline-flex items-center justify-center rounded-full px-2.5 py-1 text-sm font-medium ${colorClasses}`}
     >
       {label}
     </span>
