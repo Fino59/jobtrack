@@ -16,3 +16,5 @@ export type CreateApplicationInput = {
   company: string;
   position: string;
 };
+
+export type UpdateApplicationInput = CreateApplicationInput;
