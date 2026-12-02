@@ -58,6 +58,7 @@ export async function updateApplication(
     ...application,
     company: input.company.trim(),
     position: input.position.trim(),
+    status: input.status ?? application.status,
   };
 
   applications = applications.map((current) =>
