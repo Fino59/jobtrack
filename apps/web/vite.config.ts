@@ -4,4 +4,8 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    open: true,
+    // host: true, // uncomment to expose on the network
+  },
 });
