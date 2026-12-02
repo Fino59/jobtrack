@@ -1,7 +1,11 @@
 import { useState, type SubmitEvent } from 'react';
+import { useEffect } from 'react';
+import type { Application, CreateApplicationInput } from '../../types/application';
 
 export type ApplicationSubmitFormProps = {
-  onSubmit: (application: { company: string; position: string }) => Promise<void>;
+  onSubmit: (application: CreateApplicationInput) => Promise<void>;
+  editingApplication?: Pick<Application, 'company' | 'position'> | null;
+  onCancel?: () => void;
 };
 
 const inputClasses =
@@ -10,12 +14,27 @@ const inputClasses =
 const buttonClasses =
   'rounded-md bg-slate-800 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800 disabled:cursor-not-allowed disabled:opacity-60';
 
-export default function ApplicationSubmitForm({ onSubmit }: ApplicationSubmitFormProps) {
+export default function ApplicationSubmitForm({
+  onSubmit,
+  editingApplication = null,
+  onCancel,
+}: ApplicationSubmitFormProps) {
   const [company, setCompany] = useState('');
   const [position, setPosition] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [hasError, setHasError] = useState(false);
+  const isEditing = editingApplication !== null;
+
+  useEffect(() => {
+    if (editingApplication) {
+      setCompany(editingApplication.company);
+      setPosition(editingApplication.position);
+    } else {
+      setCompany('');
+      setPosition('');
+    }
+  }, [editingApplication]);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -25,7 +44,11 @@ export default function ApplicationSubmitForm({ onSubmit }: ApplicationSubmitFor
 
     try {
       await onSubmit({ company, position });
-      setMessage('Application submitted successfully!');
+      setMessage(
+        isEditing
+          ? 'Application updated successfully!'
+          : 'Application submitted successfully!',
+      );
       setCompany('');
       setPosition('');
     } catch {
@@ -38,6 +61,9 @@ export default function ApplicationSubmitForm({ onSubmit }: ApplicationSubmitFor
 
   return (
     <form onSubmit={handleSubmit} className="max-w-md space-y-4">
+      <h2 className="text-xl font-semibold text-slate-900">
+        {isEditing ? 'Edit application' : 'Add application'}
+      </h2>
       <div className="space-y-1">
         <label htmlFor="submit-company" className="block text-sm font-medium text-slate-900">
           Company Name
@@ -69,8 +95,25 @@ export default function ApplicationSubmitForm({ onSubmit }: ApplicationSubmitFor
       </div>
 
       <button type="submit" disabled={isSubmitting} className={buttonClasses}>
-        {isSubmitting ? 'Submitting...' : 'Submit Application'}
+        {isSubmitting
+          ? isEditing
+            ? 'Updating...'
+            : 'Submitting...'
+          : isEditing
+            ? 'Update Application'
+            : 'Submit Application'}
       </button>
+
+      {isEditing && onCancel && (
+        <button
+          type="button"
+          className="ml-2 rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
+          Cancel
+        </button>
+      )}
 
       {message && (
         <p
