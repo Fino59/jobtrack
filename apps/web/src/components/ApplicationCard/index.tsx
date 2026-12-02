@@ -1,9 +1,6 @@
-export type ApplicationCardStatus =
-  | 'wishlist'
-  | 'applied'
-  | 'interviewing'
-  | 'offer'
-  | 'rejected';
+import type { ApplicationStatus } from '../../types/application';
+
+export type ApplicationCardStatus = ApplicationStatus;
 
 type ApplicationCardProps = {
   id: string;
