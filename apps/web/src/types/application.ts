@@ -1,0 +1,18 @@
+export type ApplicationStatus =
+  | 'wishlist'
+  | 'applied'
+  | 'interviewing'
+  | 'offer'
+  | 'rejected';
+
+export type Application = {
+  id: string;
+  company: string;
+  position: string;
+  status: ApplicationStatus;
+};
+
+export type CreateApplicationInput = {
+  company: string;
+  position: string;
+};
