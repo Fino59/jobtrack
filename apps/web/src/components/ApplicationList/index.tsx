@@ -1,30 +1,26 @@
-import { useEffect, useState } from 'react';
-
-export type Application = {
-  id: string;
-  company: string;
-  position: string;
-};
+import type { Application } from '../../types/application';
+import ApplicationStatus from '../ApplicationStatus';
 
 type ApplicationListProps = {
-  fetchApplications: () => Promise<Application[]>;
+  applications: Application[];
+  isLoading: boolean;
+  hasError: boolean;
+  onEdit: (application: Application) => void;
+  onDelete: (id: string) => Promise<void>;
 };
 
 export default function ApplicationList({
-  fetchApplications,
+  applications,
+  isLoading,
+  hasError,
+  onEdit,
+  onDelete,
 }: ApplicationListProps) {
-  const [applications, setApplications] = useState<Application[] | null>(null);
-  const [hasError, setHasError] = useState(false);
-
-  useEffect(() => {
-    fetchApplications().then(setApplications).catch(() => setHasError(true));
-  }, [fetchApplications]);
-
   if (hasError) {
     return <p>Unable to load applications.</p>;
   }
 
-  if (applications === null) {
+  if (isLoading) {
     return <p>Loading applications...</p>;
   }
 
@@ -35,9 +31,33 @@ export default function ApplicationList({
   return (
     <section aria-label="Applications" className="space-y-3">
       {applications.map((application) => (
-        <article key={application.id}>
-          <h2>{application.company}</h2>
-          <p>{application.position}</p>
+        <article
+          key={application.id}
+          className="flex items-start justify-between gap-4 rounded-lg border border-slate-200 bg-white p-4"
+        >
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-slate-900">
+              {application.company}
+            </h2>
+            <p className="text-sm text-slate-600">{application.position}</p>
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            <ApplicationStatus status={application.status} />
+            <button
+              type="button"
+              className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800"
+              onClick={() => onEdit(application)}
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              className="rounded-md px-3 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+              onClick={() => void onDelete(application.id)}
+            >
+              Delete
+            </button>
+          </div>
         </article>
       ))}
     </section>
