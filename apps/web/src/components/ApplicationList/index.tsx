@@ -5,6 +5,7 @@ type ApplicationListProps = {
   applications: Application[];
   isLoading: boolean;
   hasError: boolean;
+  emptyMessage?: string;
   onEdit: (application: Application) => void;
   onDelete: (id: string) => Promise<void>;
 };
@@ -13,6 +14,7 @@ export default function ApplicationList({
   applications,
   isLoading,
   hasError,
+  emptyMessage,
   onEdit,
   onDelete,
 }: ApplicationListProps) {
@@ -25,7 +27,7 @@ export default function ApplicationList({
   }
 
   if (applications.length === 0) {
-    return <p>No applications found.</p>;
+    return <p>{emptyMessage ?? 'No applications found.'}</p>;
   }
 
   return (
