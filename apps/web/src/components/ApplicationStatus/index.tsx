@@ -1,16 +1,13 @@
-export type ApplicationStatusValue =
-  | 'wishlist'
-  | 'applied'
-  | 'interviewing'
-  | 'offer'
-  | 'rejected';
+import type { ApplicationStatus } from '../../types/application';
+
+export type ApplicationStatusValue = ApplicationStatus;
 
 type ApplicationStatusProps = {
-  status: ApplicationStatusValue;
+  status: ApplicationStatus;
 };
 
 const statusDetails: Record<
-  ApplicationStatusValue,
+  ApplicationStatus,
   { label: string; colorClasses: string }
 > = {
   wishlist: {
