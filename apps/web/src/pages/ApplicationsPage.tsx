@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ApplicationBoard from '../components/ApplicationBoard';
 import ApplicationList from '../components/ApplicationList';
 import ApplicationSubmitForm from '../components/ApplicationSubmitForm';
 import {
@@ -33,6 +34,7 @@ export default function ApplicationsPage() {
   const [mutationError, setMutationError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<StatusFilter>('all');
+  const [view, setView] = useState<'list' | 'board'>('list');
 
   useEffect(() => {
     async function loadApplications() {
@@ -71,6 +73,30 @@ export default function ApplicationsPage() {
       ),
     );
     setEditingApplication(null);
+  }
+
+  async function handleStatusChange(
+    application: Application,
+    status: ApplicationStatus,
+  ) {
+    setMutationError('');
+
+    try {
+      const updatedApplication = await updateApplication(application.id, {
+        company: application.company,
+        position: application.position,
+        status,
+      });
+      setApplications((currentApplications) =>
+        currentApplications.map((currentApplication) =>
+          currentApplication.id === updatedApplication.id
+            ? updatedApplication
+            : currentApplication,
+        ),
+      );
+    } catch {
+      setMutationError('Unable to update application status.');
+    }
   }
 
   async function handleDeleteApplication(id: string) {
@@ -126,6 +152,25 @@ export default function ApplicationsPage() {
 
       {mutationError && <p role="alert">{mutationError}</p>}
 
+      <div aria-label="Application view" className="flex gap-2">
+        <button
+          type="button"
+          aria-pressed={view === 'list'}
+          className={`rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800 ${view === 'list' ? 'bg-slate-800 text-white' : 'text-slate-700 hover:bg-slate-100'}`}
+          onClick={() => setView('list')}
+        >
+          List
+        </button>
+        <button
+          type="button"
+          aria-pressed={view === 'board'}
+          className={`rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800 ${view === 'board' ? 'bg-slate-800 text-white' : 'text-slate-700 hover:bg-slate-100'}`}
+          onClick={() => setView('board')}
+        >
+          Board
+        </button>
+      </div>
+
       <section aria-label="Application filters" className="grid max-w-2xl gap-4 sm:grid-cols-2">
         <div className="space-y-1">
           <label htmlFor="application-search" className="block text-sm font-medium text-slate-900">
@@ -173,18 +218,34 @@ export default function ApplicationsPage() {
         )}
       </section>
 
-      <ApplicationList
-        applications={visibleApplications}
-        isLoading={isLoading}
-        hasError={hasError}
-        emptyMessage={
-          applications.length > 0 && hasActiveFilters
-            ? 'No applications match the current filters.'
-            : undefined
-        }
-        onEdit={setEditingApplication}
-        onDelete={handleDeleteApplication}
-      />
+      {view === 'list' ? (
+        <ApplicationList
+          applications={visibleApplications}
+          isLoading={isLoading}
+          hasError={hasError}
+          emptyMessage={
+            applications.length > 0 && hasActiveFilters
+              ? 'No applications match the current filters.'
+              : undefined
+          }
+          onEdit={setEditingApplication}
+          onDelete={handleDeleteApplication}
+        />
+      ) : (
+        <ApplicationBoard
+          applications={visibleApplications}
+          isLoading={isLoading}
+          hasError={hasError}
+          emptyMessage={
+            applications.length > 0 && hasActiveFilters
+              ? 'No applications match the current filters.'
+              : undefined
+          }
+          onEdit={setEditingApplication}
+          onDelete={handleDeleteApplication}
+          onStatusChange={handleStatusChange}
+        />
+      )}
     </main>
   );
 }
