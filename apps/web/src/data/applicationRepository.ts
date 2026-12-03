@@ -10,18 +10,21 @@ let applications: Application[] = [
     company: 'Northstar Analytics',
     position: 'Frontend Engineer',
     status: 'applied',
+    createdAt: '2026-11-28T09:00:00.000Z',
   },
   {
     id: 'application-2',
     company: 'Greenfield Labs',
     position: 'Product Designer',
     status: 'interviewing',
+    createdAt: '2026-11-30T09:00:00.000Z',
   },
   {
     id: 'application-3',
     company: 'Summit Cloud',
     position: 'Backend Developer',
     status: 'rejected',
+    createdAt: '2026-11-29T09:00:00.000Z',
   },
 ];
 
@@ -37,6 +40,7 @@ export async function createApplication(
     company: input.company.trim(),
     position: input.position.trim(),
     status: 'wishlist',
+    createdAt: new Date().toISOString(),
   };
 
   applications = [...applications, application];

@@ -10,6 +10,7 @@ export type Application = {
   company: string;
   position: string;
   status: ApplicationStatus;
+  createdAt: string;
 };
 
 export type CreateApplicationInput = {
