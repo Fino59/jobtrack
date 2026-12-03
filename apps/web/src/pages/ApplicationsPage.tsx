@@ -1,20 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import ApplicationBoard from '../components/ApplicationBoard';
 import ApplicationList from '../components/ApplicationList';
 import ApplicationSubmitForm from '../components/ApplicationSubmitForm';
-import {
-  createApplication,
-  deleteApplication,
-  getApplications,
-  updateApplication,
-} from '../data/applicationRepository';
 import type {
   Application,
   ApplicationStatus,
   CreateApplicationInput,
+  UpdateApplicationInput,
 } from '../types/application';
 
 type StatusFilter = ApplicationStatus | 'all';
+
+type ApplicationsPageProps = {
+  applications: Application[];
+  isLoading: boolean;
+  hasError: boolean;
+  onCreate: (input: CreateApplicationInput) => Promise<void>;
+  onUpdate: (id: string, input: UpdateApplicationInput) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+};
 
 const statusOptions: Array<{ value: StatusFilter; label: string }> = [
   { value: 'all', label: 'All statuses' },
@@ -25,10 +29,14 @@ const statusOptions: Array<{ value: StatusFilter; label: string }> = [
   { value: 'rejected', label: 'Rejected' },
 ];
 
-export default function ApplicationsPage() {
-  const [applications, setApplications] = useState<Application[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
+export default function ApplicationsPage({
+  applications,
+  isLoading,
+  hasError,
+  onCreate,
+  onUpdate,
+  onDelete,
+}: ApplicationsPageProps) {
   const [editingApplication, setEditingApplication] =
     useState<Application | null>(null);
   const [mutationError, setMutationError] = useState('');
@@ -36,27 +44,8 @@ export default function ApplicationsPage() {
   const [selectedStatus, setSelectedStatus] = useState<StatusFilter>('all');
   const [view, setView] = useState<'list' | 'board'>('list');
 
-  useEffect(() => {
-    async function loadApplications() {
-      try {
-        const loadedApplications = await getApplications();
-        setApplications(loadedApplications);
-      } catch {
-        setHasError(true);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    void loadApplications();
-  }, []);
-
   async function handleCreateApplication(input: CreateApplicationInput) {
-    const createdApplication = await createApplication(input);
-    setApplications((currentApplications) => [
-      ...currentApplications,
-      createdApplication,
-    ]);
+    await onCreate(input);
   }
 
   async function handleUpdateApplication(input: CreateApplicationInput) {
@@ -64,14 +53,7 @@ export default function ApplicationsPage() {
       return;
     }
 
-    const updatedApplication = await updateApplication(editingApplication.id, input);
-    setApplications((currentApplications) =>
-      currentApplications.map((application) =>
-        application.id === updatedApplication.id
-          ? updatedApplication
-          : application,
-      ),
-    );
+    await onUpdate(editingApplication.id, input);
     setEditingApplication(null);
   }
 
@@ -82,18 +64,11 @@ export default function ApplicationsPage() {
     setMutationError('');
 
     try {
-      const updatedApplication = await updateApplication(application.id, {
+      await onUpdate(application.id, {
         company: application.company,
         position: application.position,
         status,
       });
-      setApplications((currentApplications) =>
-        currentApplications.map((currentApplication) =>
-          currentApplication.id === updatedApplication.id
-            ? updatedApplication
-            : currentApplication,
-        ),
-      );
     } catch {
       setMutationError('Unable to update application status.');
     }
@@ -103,10 +78,7 @@ export default function ApplicationsPage() {
     setMutationError('');
 
     try {
-      await deleteApplication(id);
-      setApplications((currentApplications) =>
-        currentApplications.filter((application) => application.id !== id),
-      );
+      await onDelete(id);
       setEditingApplication((currentApplication) =>
         currentApplication?.id === id ? null : currentApplication,
       );
