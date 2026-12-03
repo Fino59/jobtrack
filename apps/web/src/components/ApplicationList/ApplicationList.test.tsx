@@ -1,71 +1,97 @@
 import { render, screen } from '@testing-library/react';
-import ApplicationList, { Application } from '.';
+import userEvent from '@testing-library/user-event';
+import ApplicationList from '.';
+import type { Application } from '../../types/application';
 
 const applications: Application[] = [
-    {
-        id: "app-001",
-        company: "OpenAI",
-        position: "Frontend Developer",
-    },
-    {
-        id: "app-002",
-        company: "GitHub",
-        position: "Software Engineer",
-    },
-    // {
-    //     id: "app-003",
-    //     company: "Initech",
-    //     position: "UI/UX Designer",
-    // },
+  {
+    id: 'app-001',
+    company: 'OpenAI',
+    position: 'Frontend Developer',
+    status: 'applied',
+    createdAt: '2026-11-28T09:00:00.000Z',
+  },
+  {
+    id: 'app-002',
+    company: 'GitHub',
+    position: 'Software Engineer',
+    status: 'interviewing',
+    createdAt: '2026-11-30T09:00:00.000Z',
+  },
 ];
 
-test('shows loading state while fetching', async () => {
-    const fetchApplications = jest.fn(() => new Promise<Application[]>(() => { }));
+const defaultProps = {
+  applications,
+  isLoading: false,
+  hasError: false,
+  onEdit: jest.fn(),
+  onDelete: jest.fn().mockResolvedValue(undefined),
+};
 
-    render(<ApplicationList fetchApplications={fetchApplications} />);
+test('shows loading state while applications are loading', () => {
+  render(
+    <ApplicationList
+      {...defaultProps}
+      applications={[]}
+      isLoading
+    />,
+  );
 
-    expect(screen.getByText('Loading applications...')).toBeInTheDocument();
-})
-
-test('renders the list of applications', async () => {
-    const fetchApplications = jest.fn().mockResolvedValue(applications);
-
-    render(<ApplicationList fetchApplications={fetchApplications} />);
-
-    expect(
-        await screen.findByText('OpenAI')
-    ).toBeInTheDocument();
-    expect(
-        await screen.findByText('Frontend Developer')
-    ).toBeInTheDocument();
-    expect(
-        await screen.findByText('GitHub')
-    ).toBeInTheDocument();
-    expect(
-        await screen.findByText('Software Engineer')
-    ).toBeInTheDocument();
-
-    expect(fetchApplications).toHaveBeenCalledTimes(1);
-
-    expect(
-        screen.queryByText('Loading applications...')
-    ).not.toBeInTheDocument();
+  expect(screen.getByText('Loading applications...')).toBeInTheDocument();
 });
 
-test('shows empty state when there are no applications', async () => {
-    const fetchApplications = jest.fn().mockResolvedValue([]);
+test('shows error state when applications cannot be loaded', () => {
+  render(
+    <ApplicationList
+      {...defaultProps}
+      applications={[]}
+      hasError
+    />,
+  );
 
-    render(<ApplicationList fetchApplications={fetchApplications} />);
-
-    expect(await screen.findByText('No applications found.')).toBeInTheDocument();
+  expect(screen.getByText('Unable to load applications.')).toBeInTheDocument();
 });
 
-test('displays an error message when fetching applications fails', async () => {
-    const fetchApplications = jest
-        .fn()
-        .mockRejectedValue(new Error('Network error'));
+test('shows empty state when there are no applications', () => {
+  render(
+    <ApplicationList
+      {...defaultProps}
+      applications={[]}
+    />,
+  );
 
-    render(<ApplicationList fetchApplications={fetchApplications} />);
+  expect(screen.getByText('No applications found.')).toBeInTheDocument();
+});
 
-    expect(await screen.findByText('Unable to load applications.')).toBeInTheDocument();
+test('renders multiple applications with their company, position, and status', () => {
+  render(<ApplicationList {...defaultProps} />);
+
+  expect(screen.getByText('OpenAI')).toBeInTheDocument();
+  expect(screen.getByText('Frontend Developer')).toBeInTheDocument();
+  expect(screen.getByText('Applied')).toBeInTheDocument();
+  expect(screen.getByText('GitHub')).toBeInTheDocument();
+  expect(screen.getByText('Software Engineer')).toBeInTheDocument();
+  expect(screen.getByText('Interviewing')).toBeInTheDocument();
+});
+
+test('calls onEdit with the selected application', async () => {
+  const user = userEvent.setup();
+  const onEdit = jest.fn();
+
+  render(<ApplicationList {...defaultProps} onEdit={onEdit} />);
+
+  await user.click(screen.getAllByRole('button', { name: 'Edit' })[0]!);
+
+  expect(onEdit).toHaveBeenCalledWith(applications[0]);
+});
+
+test('calls onDelete with the selected application ID', async () => {
+  const user = userEvent.setup();
+  const onDelete = jest.fn().mockResolvedValue(undefined);
+
+  render(<ApplicationList {...defaultProps} onDelete={onDelete} />);
+
+  await user.click(screen.getAllByRole('button', { name: 'Delete' })[1]!);
+
+  expect(onDelete).toHaveBeenCalledWith('app-002');
 });
