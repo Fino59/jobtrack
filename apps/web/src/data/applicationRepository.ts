@@ -69,6 +69,46 @@ function isSubmittedStatus(status: ApplicationStatus): boolean {
   return submittedStatuses.includes(status);
 }
 
+function normalizeOptionalText(value: string | null | undefined): string | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+
+  const trimmed = value.trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+function validateSalaryExpectation(
+  salaryExpectation: SalaryExpectation | null,
+): void {
+  if (salaryExpectation === null) {
+    return;
+  }
+
+  const { min, max } = salaryExpectation;
+  const valuesAreFinite =
+    (min === null || Number.isFinite(min)) &&
+    (max === null || Number.isFinite(max));
+
+  if (!valuesAreFinite || (min !== null && min < 0) || (max !== null && max < 0)) {
+    throw new Error('Salary values must be finite non-negative numbers.');
+  }
+
+  if (min !== null && max !== null && min > max) {
+    throw new Error('Minimum salary cannot be greater than maximum salary.');
+  }
+}
+
+function normalizeAppliedAtInput(
+  value: string | null | undefined,
+): string | null | undefined {
+  if (value === undefined || value === null) {
+    return value;
+  }
+
+  return value.trim() === '' ? undefined : value;
+}
+
 export async function getApplications(): Promise<Application[]> {
   return applications.map(cloneApplication);
 }
@@ -76,12 +116,14 @@ export async function getApplications(): Promise<Application[]> {
 export async function createApplication(
   input: CreateApplicationInput,
 ): Promise<Application> {
+  validateSalaryExpectation(input.salaryExpectation ?? null);
   const status = input.status ?? 'wishlist';
+  const appliedAtInput = normalizeAppliedAtInput(input.appliedAt);
   const application: Application = {
     id: crypto.randomUUID(),
     company: input.company.trim(),
-    companyWebsite: input.companyWebsite?.trim() ?? null,
-    jobUrl: input.jobUrl?.trim() ?? null,
+    companyWebsite: normalizeOptionalText(input.companyWebsite),
+    jobUrl: normalizeOptionalText(input.jobUrl),
     position: input.position.trim(),
     employmentType: input.employmentType ?? null,
     salaryExpectation: cloneSalaryExpectation(input.salaryExpectation ?? null),
@@ -89,9 +131,7 @@ export async function createApplication(
     appliedAt:
       status === 'wishlist'
         ? null
-        : input.appliedAt !== undefined
-          ? input.appliedAt
-          : new Date().toISOString(),
+        : appliedAtInput ?? new Date().toISOString(),
     createdAt: new Date().toISOString(),
   };
 
@@ -110,22 +150,26 @@ export async function updateApplication(
     throw new Error('Application not found.');
   }
 
+  if (input.salaryExpectation !== undefined) {
+    validateSalaryExpectation(input.salaryExpectation);
+  }
+
   const status = input.status ?? application.status;
+  const appliedAtInput = normalizeAppliedAtInput(input.appliedAt);
   let appliedAt = application.appliedAt;
 
   if (input.status !== undefined && input.status !== application.status) {
     if (status === 'wishlist') {
       appliedAt = null;
-    } else if (
-      application.status === 'wishlist' &&
-      isSubmittedStatus(status)
-    ) {
-      appliedAt = new Date().toISOString();
+    } else if (application.status === 'wishlist' && isSubmittedStatus(status)) {
+      appliedAt = appliedAtInput ?? new Date().toISOString();
+    } else if (appliedAtInput !== undefined) {
+      appliedAt = appliedAtInput;
     }
   } else if (status === 'wishlist') {
     appliedAt = null;
-  } else if (input.appliedAt !== undefined) {
-    appliedAt = input.appliedAt;
+  } else if (appliedAtInput !== undefined) {
+    appliedAt = appliedAtInput;
   }
 
   const updatedApplication: Application = {
@@ -134,11 +178,11 @@ export async function updateApplication(
     companyWebsite:
       input.companyWebsite === undefined
         ? application.companyWebsite
-        : input.companyWebsite?.trim() ?? null,
+        : normalizeOptionalText(input.companyWebsite),
     jobUrl:
       input.jobUrl === undefined
         ? application.jobUrl
-        : input.jobUrl?.trim() ?? null,
+        : normalizeOptionalText(input.jobUrl),
     position: input.position.trim(),
     employmentType:
       input.employmentType === undefined
