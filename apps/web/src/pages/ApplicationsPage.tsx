@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ApplicationBoard from '../components/ApplicationBoard';
 import ApplicationList from '../components/ApplicationList';
+import ApplicationModal from '../components/ApplicationModal';
 import ApplicationSubmitForm from '../components/ApplicationSubmitForm';
 import type {
   Application,
@@ -37,6 +38,8 @@ export default function ApplicationsPage({
   onUpdate,
   onDelete,
 }: ApplicationsPageProps) {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingApplication, setEditingApplication] =
     useState<Application | null>(null);
   const [mutationError, setMutationError] = useState('');
@@ -46,15 +49,16 @@ export default function ApplicationsPage({
 
   async function handleCreateApplication(input: CreateApplicationInput) {
     await onCreate(input);
+    closeModal();
   }
 
-  async function handleUpdateApplication(input: CreateApplicationInput) {
+  async function handleUpdateApplication(input: UpdateApplicationInput) {
     if (!editingApplication) {
       return;
     }
 
     await onUpdate(editingApplication.id, input);
-    setEditingApplication(null);
+    closeModal();
   }
 
   async function handleStatusChange(
@@ -87,10 +91,26 @@ export default function ApplicationsPage({
     }
   }
 
-  function handleFormSubmit(input: CreateApplicationInput) {
+  function handleFormSubmit(input: CreateApplicationInput | UpdateApplicationInput) {
     return editingApplication
       ? handleUpdateApplication(input)
       : handleCreateApplication(input);
+  }
+
+  function openCreateModal() {
+    setEditingApplication(null);
+    setIsModalOpen(true);
+  }
+
+  function openEditModal(application: Application) {
+    setEditingApplication(application);
+    setIsModalOpen(true);
+  }
+
+  function closeModal() {
+    setIsModalOpen(false);
+    setIsSubmitting(false);
+    setEditingApplication(null);
   }
 
   const normalizedSearchQuery = searchQuery.trim().toLowerCase();
@@ -109,18 +129,37 @@ export default function ApplicationsPage({
 
   return (
     <main className="min-h-screen space-y-8 bg-slate-50 p-8">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-semibold text-slate-900">Applications</h1>
-        <p className="text-slate-600">
-          Keep track of the jobs you want to pursue and the progress you make.
-        </p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-semibold text-slate-900">Applications</h1>
+          <p className="text-slate-600">
+            Keep track of the jobs you want to pursue and the progress you make.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="w-fit rounded-md bg-slate-800 px-3 py-2 text-sm font-medium text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800"
+          onClick={openCreateModal}
+        >
+          Add Application
+        </button>
       </header>
 
-      <ApplicationSubmitForm
-        editingApplication={editingApplication}
-        onSubmit={handleFormSubmit}
-        onCancel={() => setEditingApplication(null)}
-      />
+      {isModalOpen && (
+        <ApplicationModal
+          title={editingApplication ? 'Edit Application' : 'New Application'}
+          isSubmitting={isSubmitting}
+          onClose={closeModal}
+        >
+          <ApplicationSubmitForm
+            editingApplication={editingApplication}
+            isSubmitting={isSubmitting}
+            onSubmittingChange={setIsSubmitting}
+            onSubmit={handleFormSubmit}
+            onCancel={closeModal}
+          />
+        </ApplicationModal>
+      )}
 
       {mutationError && <p role="alert">{mutationError}</p>}
 
@@ -200,7 +239,7 @@ export default function ApplicationsPage({
               ? 'No applications match the current filters.'
               : undefined
           }
-          onEdit={setEditingApplication}
+          onEdit={openEditModal}
           onDelete={handleDeleteApplication}
         />
       ) : (
@@ -213,7 +252,7 @@ export default function ApplicationsPage({
               ? 'No applications match the current filters.'
               : undefined
           }
-          onEdit={setEditingApplication}
+          onEdit={openEditModal}
           onDelete={handleDeleteApplication}
           onStatusChange={handleStatusChange}
         />
