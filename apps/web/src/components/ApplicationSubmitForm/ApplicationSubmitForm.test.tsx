@@ -187,7 +187,7 @@ test('renders all fields with create-mode defaults', () => {
     expect(screen.getByLabelText('Employment Type')).toHaveValue('');
     expect(screen.getByLabelText('Minimum')).toHaveValue(null);
     expect(screen.getByLabelText('Maximum')).toHaveValue(null);
-    expect(screen.getByLabelText('Application Date')).toBeDisabled();
+    expect(screen.queryByLabelText('Application Date')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Status')).toHaveValue('wishlist');
 });
 
@@ -292,7 +292,7 @@ test('allows minimum-only and maximum-only salary values', async () => {
     expect(submitForm).toHaveBeenLastCalledWith(expect.objectContaining({ salaryExpectation: { min: null, max: 7000 } }));
 });
 
-test('clears the application date and disables it for Wishlist', async () => {
+test('clears the application date when switching to Wishlist', async () => {
     const submitForm = jest.fn().mockResolvedValue(undefined);
     renderForm(submitForm);
     const user = userEvent.setup();
@@ -303,10 +303,9 @@ test('clears the application date and disables it for Wishlist', async () => {
     await user.type(screen.getByLabelText('Application Date'), '2026-12-01');
     await user.selectOptions(screen.getByLabelText('Status'), 'wishlist');
 
-    expect(screen.getByLabelText('Application Date')).toBeDisabled();
-    expect(screen.getByLabelText('Application Date')).toHaveValue('');
+    expect(screen.queryByLabelText('Application Date')).not.toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Status'), 'applied');
-    expect(screen.getByLabelText('Application Date')).toBeEnabled();
+    expect(screen.getByLabelText('Application Date')).toBeInTheDocument();
     expect(screen.getByLabelText('Application Date')).toHaveValue('');
     await user.click(screen.getByRole('button', { name: 'Save Application' }));
     expect(submitForm).toHaveBeenCalledWith(expect.objectContaining({ status: 'applied', appliedAt: null }));
